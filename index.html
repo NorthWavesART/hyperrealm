@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<title>Hyperrealm</title>
+<meta name="claude:search" content="Hyperrealm är ett 3D-rymdspel på svenska för mobil och dator. Du flyger fritt mellan stjärnor, svarta hål och maskhål, ställer in en radiomottagare på verkliga frekvenser som vätelinjen 1420 MHz för att hitta pulsarer och påhittade utomjordiska civilisationer, och reser i tiden från Big Bang till universums slut. Mörk rymdvy med bärnstensfärgade instrument och en skeppsdator som förklarar allt i pratbubblor. Liknar en rymdutforskare eller SETI-simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#04060c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+<canvas id="gl" aria-label="Rymdvy"></canvas>
+
+<!-- Regioner. Varje modul bygger bara i sin egen region (se js/core.js, "UI"). -->
+<div id="markers" aria-hidden="true"></div>
+<div id="fx"></div>
+<div id="top">
+  <div id="bar">
+    <div id="status"></div>
+    <div id="dock" role="toolbar" aria-label="Instrument"></div>
+  </div>
+  <div id="panels"></div>
+</div>
+<div id="side"></div>
+<div id="touch"></div>
+<div id="bubble" class="hide" role="status" aria-live="polite">
+  <div class="who" id="bubbleWho">ADA</div>
+  <div class="txt" id="bubbleTxt"></div>
+  <div class="more" id="bubbleMore"></div>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div id="modal" class="hide"></div>
+<div id="start">
+  <div class="startcard">
+    <p class="eyebrow">Signalspaning i rumtiden</p>
+    <h1>HYPERREALM</h1>
+    <p class="lead">Flyg mellan svarta hål och maskhål. Ställ in mottagaren på verkliga frekvenser och hitta dem som sänder. Res från Big Bang till universums sista ljus.</p>
+    <div class="modepick" id="modePick" role="group" aria-label="Välj spelläge">
+      <button class="modecard" type="button" data-mode="kampanj"><b>Kampanj</b><span>Berättelsen, uppdragen och din pilotkarriär. Allt sparas.</span><i class="modeon">Aktivt</i></button>
+      <button class="modecard" type="button" data-mode="fritt"><b>Fritt spel</b><span>Allt upplåst, obegränsat med resurser, ingen död. Sparas separat.</span><i class="modeon">Aktivt</i></button>
+      <button class="modecard" type="button" data-mode="narr"><b>Berättarläge</b><span>Lyssna på berättarrösten från filmerna, kapitel för kapitel.</span></button>
+    </div>
+    <p class="modenote" id="modeNote" aria-live="polite"></p>
+    <button id="startBtn" class="btn pri" type="button">Starta</button>
+    <div class="howto" id="howto"></div>
+    <p class="fine">Frekvenser, avstånd och fysik bygger på riktig forskning. Civilisationerna och hyperrealmen är påhittade och märkta som fiktion i loggboken.</p>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="data/spectrum.js"></script>
+<script src="data/seti.js"></script>
+<script src="data/sources.js"></script>
+<script src="data/timeline.js"></script>
+<script src="data/blackholes.js"></script>
+<script src="data/wormholes.js"></script>
+<script src="data/civilizations.js"></script>
+<script src="data/messages.js"></script>
+<script src="data/waves.js"></script>
+<script src="data/targets.js"></script>
+<script src="data/beings.js"></script>
+<script src="data/tech.js"></script>
+<script src="data/talk.js"></script>
+<script src="data/talk-aliens.js"></script>
+<script src="js/core.js"></script>
+<script src="js/fxkit.js"></script>
+<script src="js/chars.js"></script>
+<script src="js/dialog.js"></script>
+<script src="js/inventory.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/objects.js"></script>
+<script src="js/blackhole.js"></script>
+<script src="js/wormhole.js"></script>
+<script src="js/aliens.js"></script>
+<script src="js/tuner.js"></script>
+<script src="js/timeline.js"></script>
+<script src="js/hyper.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/story.js"></script>
+<script src="js/ship.js"></script>
+<script src="js/eva.js"></script>
+<script src="js/crew.js"></script>
+<script src="js/landing.js"></script>
+<script src="js/city.js"></script>
+<script src="js/alienworlds.js"></script>
+<script src="js/station.js"></script>
+<script src="js/tools.js"></script>
+<script src="js/drones.js"></script>
+<script src="js/fleet.js"></script>
+<script src="js/encounters.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/feel.js"></script>
+<script src="js/audio2.js"></script>
+<script src="js/travel.js"></script>
+<script src="js/jobs.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/weather.js"></script>
+<script src="js/mining.js"></script>
+<script src="js/outpost.js"></script>
+<script src="js/ruins.js"></script>
+<script src="js/spectro.js"></script>
+<script src="js/race.js"></script>
+<script src="js/codex.js"></script>
+<script src="js/jazz.js"></script>
+<script src="js/brig.js"></script>
+<script src="js/ronnyeva.js"></script>
+<script src="js/xr.js"></script>
+<script src="js/xrui.js"></script>
+<script src="js/loop.js"></script>
+<script src="js/modes.js"></script>
+<script src="js/narrator.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>
