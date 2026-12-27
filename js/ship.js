@@ -670,7 +670,8 @@
   }
   function useBench() {
     if (HR.build) HR.build.atWorkbench = true;
-    if (HR.build && HR.build.open) tryCall(function () { HR.build.open(); });
+    if (HR.workbench) tryCall(function () { HR.workbench.open(); });
+    else if (HR.build && HR.build.open) tryCall(function () { HR.build.open(); });
     else HR.ui.toast('Byggbänken är inte inkopplad än.', 'warn');
   }
   function lockDest() {
@@ -1058,7 +1059,7 @@
       { id: 'radio-console', position: V(POINTS['radio-console']), radius: 2.2, label: 'Använd mottagaren', onUse: useRadio },
       iDoor,
       { id: 'holotable', position: V(POINTS.holotable), radius: 2.5, label: 'Använd holobordet', onUse: openHolo },
-      { id: 'workbench', position: V(POINTS.workbench), radius: 2.4, label: 'Öppna byggbänken', onUse: useBench },
+      { id: 'workbench', position: V(POINTS.workbench), radius: 2.4, label: 'Använd verktygsbänken', onUse: useBench },
       { id: 'bunk', position: V(POINTS.bunk), radius: 2.4, label: 'Vila i kojen och läs posten', onUse: openBunk },
       iLock, iLock2);
     iLights = { id: 'ship-lights', position: new THREE.Vector3(1.04, 1.3, -3.15), radius: 1.9, label: 'Släck lamporna', onUse: toggleLights };

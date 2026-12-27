@@ -746,9 +746,9 @@
             ['Knapp i mitten', 'använd det du tittar på'], ['ANVÄND', 'använd verktyget i handen'], ['Verktygsrutorna', 'byt verktyg']]));
           cols.appendChild(keys('Fotoläge', [['Dra', 'titta'], ['Vänster tumme', 'flytta kameran'], ['▲ ▼', 'upp och ner'], ['Spara bild', 'laddar ner en PNG']]));
         } else {
-          cols.appendChild(keys('Flyga', [['W A S D', 'fram, bak och i sidled'], ['R / F', 'upp och ner'], ['Q / Z', 'rolla'], ['E / G / V', 'knapparna mitt på skärmen'], ['Dra med musen', 'vrid skeppet (eller piltangenterna)'],
+          cols.appendChild(keys('Flyga', [['W A S D', 'fram, bak och i sidled'], ['R / F', 'upp och ner'], ['Q / Z', 'rolla'], ['E / G / V', 'knapparna mitt på skärmen'], ['Rör musen', 'titta och sikta (Esc/Tab släpper)'],
             ['Shift', 'boost'], ['Mellanslag', 'broms'], ['Klick på objekt', 'markera det och flyg dit'], ['E / Enter, G', 'första och andra knappen i mitten'], ['Esc', 'stäng paneler, avbryt autopilot']]));
-          cols.appendChild(keys('Gå', [['W A S D', 'gå (pilarna också)'], ['Dra med musen', 'titta runt'], ['Shift', 'spring'], ['Mellanslag', 'hoppa'], ['R / F', 'upp och ner i tyngdlöshet'],
+          cols.appendChild(keys('Gå', [['W A S D', 'gå (pilarna också)'], ['Rör musen', 'titta och sikta (Esc/Tab släpper)'], ['Shift', 'spring'], ['Mellanslag', 'hoppa'], ['R / F', 'upp och ner i tyngdlöshet'],
             ['E / Enter', 'använd det du tittar på'], ['F / vänsterklick', 'använd verktyget i handen'], ['1–6', 'byt verktyg']]));
           cols.appendChild(keys('Meny och foto', [['Esc / M', 'öppna och stäng menyn (paus)'], ['P', 'fotoläge'], ['I fotoläget', 'WASD, R/F, dra, Shift, hjulet zoomar, H döljer reglagen']]));
         }

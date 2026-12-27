@@ -56,6 +56,46 @@
     jetpack: { name: 'Jetpack', short: 'JET', hand: false, hint: 'Håll HOPPA i luften för att flyga. Bränslet laddas på marken.' },
     oversattare: { name: 'Översättaren', short: 'TOLK', hand: false, hint: 'Tolkar främmande språk i samtal. Alltid på.' }
   };
+  // ---- uppgraderingar (görs vid verktygsbänken, sparas i 'tools.up')
+  var UP = {
+    gruvlaser: { fx: ['Grundlaser', '+30 % brytkraft, längre räckvidd', '+60 % brytkraft, tål längre eld', '+90 % brytkraft, nästan aldrig överhettad'],
+      cost: [{ 'iron-nickel': 12, silicon: 6 }, { copper: 10, carbon: 12 }, { 'iron-nickel': 40, 'rare-earths': 4 }] },
+    skanner: { fx: ['Grundskanner', '80 m räckvidd', '100 m räckvidd', '120 m räckvidd'],
+      cost: [{ silicon: 10, copper: 4 }, { copper: 10, 'data-core': 1 }, { 'rare-earths': 5, 'data-core': 2 }] },
+    fabrikatorn: { fx: ['Grundfabrikator', '+40 % svetsfart', '+80 % svetsfart', '+120 % svetsfart'],
+      cost: [{ 'iron-nickel': 20, copper: 6 }, { silicon: 20, carbon: 16 }, { titanium: 12, 'rare-earths': 4 }] },
+    plasmaklinga: { fx: ['Grundklinga', '+35 % skärkraft', '+70 % skärkraft, längre klinga', '+105 % skärkraft'],
+      cost: [{ titanium: 6, copper: 10 }, { titanium: 12, deuterium: 3 }, { 'rare-earths': 8, deuterium: 6 }] },
+    jetpack: { fx: ['Grundtank', '+35 % flygtid', '+70 % flygtid', '+105 % flygtid'],
+      cost: [{ carbon: 12, 'water-ice': 10 }, { titanium: 10, 'water-ice': 20 }, { titanium: 18, deuterium: 5 }] }
+  };
+  var levels = {}, BASE_RANGE = {};
+  function lvl(id) { return UP[id] ? Math.max(0, Math.min(3, levels[id] | 0)) : 0; }
+  function powerMul(id) { return 1 + (id === 'gruvlaser' ? 0.3 : id === 'fabrikatorn' ? 0.4 : id === 'plasmaklinga' ? 0.35 : 0) * lvl(id); }
+  var RANGE_K = { gruvlaser: 0.12, skanner: 1 / 3, fabrikatorn: 0.12, plasmaklinga: 0.07 };
+  function applyLevels() { for (var id in RANGE_K) { if (!BASE_RANGE[id]) BASE_RANGE[id] = DEF[id].range; DEF[id].range = Math.round(BASE_RANGE[id] * (1 + RANGE_K[id] * lvl(id)) * 10) / 10; } }
+  function upInfo(id) {
+    var u = UP[id]; if (!u) return null; var k = lvl(id), c = k < 3 ? u.cost[k] : null, miss = {}, ok = !!c && has(id);
+    if (c) for (var r in c) { var h = (HR.inv && +HR.inv.count(r)) || 0; if (h < c[r]) { miss[r] = Math.ceil(c[r] - h); ok = false; } }
+    return { level: k, max: 3, now: u.fx[k], next: k < 3 ? u.fx[k + 1] : '', cost: c, missing: miss, ok: ok };
+  }
+  function upgrade(id) {
+    var s = upInfo(id); if (!s || !s.ok) return false;
+    var take = {}; for (var r in s.cost) take[r] = s.cost[r];
+    if (!HR.inv.takeAll(take)) return false;
+    levels[id] = s.level + 1; HR.save.set('tools.up', levels); applyLevels(); if (ready) buildStrip(); blip('ok');
+    HR.bus.emit('tool:upgrade', { id: id, level: levels[id] });
+    return true;
+  }
+  var ICON = {
+    gruvlaser: '<path d="M3 15h9l2-3h3v3h3M6 15v4h4v-4M14 12V9H5v6M19 7l2-2M21 12h2M17 6V4"/>',
+    skanner: '<rect x="6" y="9" width="10" height="11" rx="2"/><path d="M9 20v2h4v-2M9 13h4M5 6c3-3 9-3 12 0M8 7.5c2-1.6 4-1.6 6 0"/>',
+    fabrikatorn: '<path d="M4 9h11l5 3-5 3H4zM7 15l-1 6h4l1-6M8 9V5h5v4M21 12h2"/>',
+    plasmaklinga: '<path d="M4 20l5-5M7 13l4 4M10 14L21 3l-1 4-8 9"/>',
+    jetpack: '<rect x="5" y="4" width="5" height="12" rx="2.5"/><rect x="14" y="4" width="5" height="12" rx="2.5"/><path d="M10 9h4M7.5 19v3M16.5 19v3"/>',
+    oversattare: '<circle cx="12" cy="12" r="4"/><path d="M5 5a10 10 0 000 14M19 5a10 10 0 010 14"/>'
+  };
+  function icon(id) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[id] + '</svg>'; }
   var KIND_TOOL = { mine: 'gruvlaser', blade: 'plasmaklinga', weld: 'fabrikatorn', scan: 'skanner' };
   var VERB = { mine: 'Håll in för att bryta', blade: 'Hugg för att skära', weld: 'Håll in för att svetsa', scan: 'Använd för att läsa av' };
   var AIM_RANGE = 60, VM_SCALE = 0.3, VM_DEPTH = 0.2;
@@ -339,18 +379,23 @@
     st.textContent = [
       '.tools-ui{position:absolute;inset:0;pointer-events:none;display:none}',
       '.tools-ui.on{display:block}',
-      '.tools-strip{position:absolute;right:calc(14px + var(--sar));bottom:calc(14px + var(--sab));display:flex;gap:5px;pointer-events:none}',
-      '.tools-slot{position:relative;pointer-events:auto;width:46px;height:44px;padding:0;border-radius:9px;border:1px solid var(--line);background:var(--glass);color:var(--dim);cursor:pointer;',
-      ' font:700 8.5px/1 var(--f-display);letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}',
-      '.tools-slot kbd{font:600 10px/1 var(--f-mono);color:var(--text);opacity:.7}',
-      '.tools-slot.on{border-color:var(--signal);color:var(--signal);background:rgba(255,179,71,.16)}',
-      '.tools-slot.on kbd{color:var(--signal);opacity:1}',
-      '.tools-slot.passive.on{border-color:rgba(143,227,162,.6);color:var(--ok);background:rgba(143,227,162,.08)}',
+      '.tools-strip{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + var(--sab));display:flex;gap:6px;padding:7px;border-radius:16px;background:linear-gradient(180deg,rgba(20,28,44,.82),rgba(6,9,16,.9));border:1px solid rgba(143,190,255,.22);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06);pointer-events:none}',
+      '.tools-slot{position:relative;pointer-events:auto;width:62px;height:62px;padding:0;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--text);cursor:pointer;',
+      ' font:700 8.5px/1 var(--f-display);letter-spacing:.08em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:transform .12s,border-color .12s,background .12s}',
+      '.tools-slot .ti{display:block;width:28px;height:28px}.tools-slot .ti svg{width:100%;height:100%}',
+      '.tools-slot kbd{position:absolute;left:5px;top:4px;font:600 9px/1 var(--f-mono);color:var(--dim)}',
+      '.tools-slot .tp{display:flex;gap:3px;height:3px}.tools-slot .tp u{width:9px;height:3px;border-radius:2px;background:rgba(233,230,220,.18)}.tools-slot .tp u.f{background:var(--cold);box-shadow:0 0 6px var(--cold)}',
+      '.tools-slot.on{border-color:var(--signal);color:var(--signal);background:rgba(255,179,71,.17);transform:translateY(-6px);box-shadow:0 6px 18px rgba(255,179,71,.28)}',
+      '.tools-slot.on kbd{color:var(--signal)}',
+      '.tools-slot.passive.on{border-color:rgba(143,227,162,.6);color:var(--ok);background:rgba(143,227,162,.08);transform:none;box-shadow:none}',
       '.tools-slot.passive.on kbd{color:var(--ok)}',
-      '.tools-slot i{position:absolute;left:5px;right:5px;bottom:3px;height:3px;border-radius:2px;background:rgba(233,230,220,.15);overflow:hidden}',
+      '.tools-slot.locked{opacity:.34;border-style:dashed}',
+      '.tools-slot.bench{margin-left:8px;border-color:rgba(127,214,255,.45);color:var(--cold)}',
+      '.tools-slot i{position:absolute;left:6px;right:6px;bottom:2px;height:3px;border-radius:2px;background:rgba(233,230,220,.15);overflow:hidden}',
       '.tools-slot i b{display:block;height:100%;width:100%;background:var(--cold);transform-origin:0 50%}',
-      'body.touch .tools-slot kbd{display:none} body.touch .tools-slot{width:44px;height:42px;font-size:8px}',
-      'body.touch .tools-strip{display:grid;grid-template-columns:44px 44px;gap:4px;right:calc(8px + var(--sar));bottom:auto;top:calc(168px + var(--sat))}',
+      'body.touch .tools-slot kbd{display:none} body.touch .tools-slot{width:48px;height:48px;font-size:7.5px;gap:2px} body.touch .tools-slot .ti{width:21px;height:21px} body.touch .tools-slot .tp u{width:7px} body.touch .tools-slot.on{transform:none}',
+      'body.touch .tools-strip{display:grid;grid-template-columns:48px 48px;gap:4px;padding:5px;left:auto;transform:none;right:calc(6px + var(--sar));bottom:auto;top:calc(160px + var(--sat))} body.touch .tools-slot.bench{margin-left:0}',
+      'body.walk:not(.touch) #bubble{bottom:calc(104px + var(--sab))}',
       '.tools-ui.duel .tools-strip,.tools-ui.duel .tools-read{display:none}',
       'body.touch .tools-duel{top:calc(168px + var(--sat))}',
       '.tools-read{position:absolute;right:calc(14px + var(--sar));top:calc(70px + var(--sat));max-width:min(300px,calc(100% - 28px));padding:7px 11px 8px;border-radius:10px;background:var(--glass);border:1px solid var(--line);',
@@ -412,13 +457,26 @@
   function buildStrip() {
     if (!ui.strip) return; var el = HR.ui.el; ui.strip.innerHTML = ''; ui.slots = {}; ui.jetBar = null;
     ORDER.forEach(function (id, i) {
-      if (!owned[id]) return; var d = DEF[id];
-      var kids = [el('kbd', { text: String(i + 1) }), el('span', { text: d.short })];
-      if (id === 'jetpack') { ui.jetBar = el('b'); kids.push(el('i', null, [ui.jetBar])); }
-      var b = el('button', { class: 'tools-slot' + (d.hand ? '' : ' passive'), type: 'button', 'aria-label': nameOf(id), help: nameOf(id) + ': ' + d.hint }, kids);
-      b.addEventListener('click', function () { if (document.body.classList.contains('helpmode')) return; equip(d.hand && cur === id ? null : id); });
+      var d = DEF[id], mine = !!owned[id], k = lvl(id);
+      var kids = [el('kbd', { text: String(i + 1) }), el('span', { class: 'ti', html: icon(id) }), el('span', { class: 'tn', text: d.short })];
+      if (UP[id]) kids.push(el('span', { class: 'tp', html: [1, 2, 3].map(function (n) { return '<u class="' + (n <= k ? 'f' : '') + '"></u>'; }).join('') }));
+      if (id === 'jetpack' && mine) { ui.jetBar = el('b'); kids.push(el('i', null, [ui.jetBar])); }
+      var b = el('button', { class: 'tools-slot' + (d.hand ? '' : ' passive') + (mine ? '' : ' locked'), type: 'button', 'aria-label': nameOf(id) + (mine ? '' : ' (inte byggd)'),
+        help: nameOf(id) + ': ' + (mine ? d.hint + (UP[id] ? ' Nivå ' + k + ' av 3, uppgraderas vid verktygsbänken.' : '') : 'Inte byggd än. Bygg den vid verktygsbänken i verkstaden.') }, kids);
+      b.addEventListener('click', function () {
+        if (document.body.classList.contains('helpmode')) return;
+        if (!owned[id]) { toast(nameOf(id) + ': bygg den vid verktygsbänken i verkstaden.', 'warn'); return; }
+        equip(d.hand && cur === id ? null : id);
+      });
       ui.strip.appendChild(b); ui.slots[id] = b;
     });
+    var wb = el('button', { class: 'tools-slot bench', type: 'button', 'aria-label': 'Verktygsbänk', help: 'Verktygsbänken: bygg och uppgradera verktyg. Du måste stå vid bänken i skeppets verkstad.' },
+      [el('span', { class: 'ti', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v10M19 10v10M5 15h14M8 7l3-3 2 2-3 3M14 4h4v3"/></svg>' }), el('span', { class: 'tn', text: 'BÄNK' })]);
+    wb.addEventListener('click', function () {
+      if (document.body.classList.contains('helpmode')) return;
+      if (HR.build && HR.build.atWorkbench && HR.workbench) HR.workbench.open(); else toast('Verktygsbänken står i verkstaden ombord på skeppet.');
+    });
+    ui.strip.appendChild(wb);
     markStrip();
   }
   function markStrip() {
@@ -514,7 +572,7 @@
     if (sp) { sp.object.visible = solid; if (solid) { sp.object.position.copy(v2); var pl = place(); if (pl && pl.group) sp.object.quaternion.copy(pl.group.quaternion); } }
     light.color.setHex(d.color); light.intensity = solid ? 1.1 * beamPow : 0.35 * beamPow; light.position.copy(solid ? v2 : v3); if (solid) light.position.addScaledVector(v1.copy(v3).sub(v2).normalize(), 0.25);
     if (ok) {
-      var pw = id === 'gruvlaser' ? statOf(id, 'mineRate', 30) / 30 : statOf(id, 'buildSpeed', 1);
+      var pw = (id === 'gruvlaser' ? statOf(id, 'mineRate', 30) / 30 : statOf(id, 'buildSpeed', 1)) * powerMul(id);
       fire(tgt, id, d.kind, dt, pw * beamPow, end);
       if (tgt !== lastHitT) { HR.bus.emit('tool:use', { id: id, target: tgt }); lastHitT = tgt; }
     }
@@ -534,7 +592,7 @@
   }
   function updateHeat(dt, firing) {
     var m = models.gruvlaser;
-    if (firing) heat.k = Math.min(1, heat.k + dt / 6);
+    if (firing) heat.k = Math.min(1, heat.k + dt / (6 * (1 + 0.45 * lvl('gruvlaser'))));
     else heat.k = Math.max(0, heat.k - dt / (heat.vent > 0 ? 0.9 : 2.6));
     if (firing && heat.k >= 1) ventLaser(false);
     if (heat.vent > 0) { heat.vent -= dt; if (heat.vent <= 0) { heat.vent = 0; if (heat.steam) heat.steam.object.visible = false; } }
@@ -716,7 +774,7 @@
       if (!(duel && duel.active)) {
         setRay(); castTargets('blade', 0.4, DEF.plasmaklinga.range, aim);
         if (aim.target) {
-          fire(aim.target, 'plasmaklinga', 'blade', 0.35, statOf('plasmaklinga', 'cut', 5), aim.dist);
+          fire(aim.target, 'plasmaklinga', 'blade', 0.35, statOf('plasmaklinga', 'cut', 5) * powerMul('plasmaklinga'), aim.dist);
           v1.set(ro.x + rd.x * aim.dist, ro.y + rd.y * aim.dist, ro.z + rd.z * aim.dist); burst(localToWorld(v1, v2), 0x9ff4ff, 34);
           HR.post.params.shake = Math.max(HR.post.params.shake, 0.5); blip('tick');
         }
@@ -736,7 +794,7 @@
         airT = w.grounded ? 0 : airT + dt;
         if (fuel <= 0) jetDry = true; if (jetDry && (!jump || fuel > 0.3)) jetDry = false;
         if (jump && !w.grounded && airT > 0.16 && fuel > 0 && !jetDry) {
-          jetThrust = true; fuel = Math.max(0, fuel - dt / 3.4);
+          jetThrust = true; fuel = Math.max(0, fuel - dt / (3.4 * (1 + 0.35 * lvl('jetpack'))));
           w.vel.y += (g + 8.5) * dt; var top = 3.2 + statOf('jetpack', 'jumpBoost', 2.5); if (w.vel.y > top) w.vel.y = top;
         } else fuel = Math.min(1, fuel + dt / (w.grounded ? 2.2 : 10));
       } else {
@@ -950,7 +1008,7 @@
       cv.addEventListener('pointerdown', function (e) {
         if (e.pointerType !== 'mouse' || !shownNow) return;
         mouse.down = true; mouse.id = e.pointerId; mouse.x = e.clientX; mouse.y = e.clientY; mouse.t = performance.now(); mouse.moved = false; mouse.firing = false; mouse.btn = e.button;
-        if (e.button === 2) { mouse.firing = true; use(true); }
+        if (e.button === 2 || (e.button === 0 && document.pointerLockElement === cv)) { mouse.firing = true; use(true); }
       });
       cv.addEventListener('pointermove', function (e) { if (mouse.down && e.pointerId === mouse.id && !mouse.firing && Math.abs(e.clientX - mouse.x) + Math.abs(e.clientY - mouse.y) > 8) mouse.moved = true; });
       var up = function (e) {
@@ -970,6 +1028,7 @@
 
   // ============================== API ==============================
   HR.tools = {
+    level: lvl, upgradeInfo: upInfo, upgrade: upgrade, icon: icon, names: nameOf, order: ORDER,
     list: function () { return ORDER.map(function (id, i) { return { id: id, name: nameOf(id), key: i + 1, hand: DEF[id].hand, owned: has(id), equipped: id === 'jetpack' ? jetOn && has(id) : id === 'oversattare' ? has(id) : cur === id }; }); },
     equip: function (id) { try { return equip(id); } catch (err) { HR.fail('tools.equip', err); return false; } },
     use: function (down) { try { use(down); } catch (err) { HR.fail('tools.use', err); } },
@@ -1073,6 +1132,7 @@
     id: 'tools',
     init: function () {
       jetOn = HR.save.get('tools.jet', true) !== false;
+      levels = HR.save.get('tools.up', null) || {}; applyLevels();
       initDOM(); initVM(); initInput(); ready = true; refreshOwned(); buildStrip();
       HR.bus.on('resize', layoutVM);
       // VR: höger avtryckare använder verktyget i handen (xr.js frågar först om strålen pekar på en kontextknapp)

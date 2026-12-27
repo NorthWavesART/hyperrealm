@@ -79,8 +79,8 @@
   var touch = HR.isTouch;
   var STEPS = [
     { id: 'look', title: 'Se dig omkring', flag: 'looked',
-      hint: touch ? 'Dra med fingret i rymden för att vrida skeppet.' : 'Dra med musen i rymden, eller använd piltangenterna.',
-      say: touch ? 'dra med fingret i rymden och se dig omkring.' : 'dra med musen i rymden och se dig omkring.',
+      hint: touch ? 'Dra med fingret i rymden för att vrida skeppet.' : 'Klicka i bilden och rör musen för att se dig om.',
+      say: touch ? 'dra med fingret i rymden och se dig omkring.' : 'klicka i bilden, rör musen och se dig omkring.',
       praise: 'Snyggt. Ljuspunkterna är riktiga stjärnor ur katalogerna.' },
     { id: 'fly', title: 'Flyg framåt', flag: 'flew',
       hint: touch ? 'Lägg vänster tumme nere till vänster och dra uppåt. BOOST ger fyrdubbel fart.' : 'Håll W för att flyga. Shift ger boost, mellanslag bromsar.',
@@ -287,7 +287,7 @@
   var C2 = [
     { id: 'stand-up', title: 'Res dig ur pilotstolen', pts: 100,
       how: touch ? 'Tryck på rutan ”Res dig ur stolen” mitt i bild. Gå med vänster tumme och dra med fingret för att se dig om.'
-                 : 'Klicka på rutan ”Res dig ur stolen” mitt i bild, eller tryck E. Gå med WASD och dra med musen för att se dig om.',
+                 : 'Klicka på rutan ”Res dig ur stolen” mitt i bild, eller tryck E. Gå med WASD och rör musen för att se dig om.',
       why: 'Lyssnaren är ett helt fraktskepp, inte bara en cockpit. Besättningen, verkstaden och luftslussen finns bakom pilotstolen.',
       cond: function () { return !!st.c2f.ship || !!st.c2f.walked; } },
     { id: 'tour', title: 'Gå rundturen med Nit', pts: 300, reward: { res: { credits: 100 } },
@@ -1095,7 +1095,7 @@
     if (walk) {
       var zero = false; try { zero = !!(HR.walk && HR.walk.place && HR.walk.place.gravity === 0); } catch (e) {}
       box.appendChild(el('h4', { text: 'Till fots – så styr du' }));
-      key = 'W A S D går och dra med musen för att se dig om. Shift springer, mellanslag hoppar. E använder det du står vid och tittar på (dörr, stol, person); G väljer det andra alternativet när två rutor visas. 1–6 väljer verktyg, F eller vänster musknapp använder det.';
+      key = 'W A S D går och rör musen för att se dig om. Shift springer, mellanslag hoppar. E använder det du står vid och tittar på (dörr, stol, person); G väljer det andra alternativet när två rutor visas. 1–6 väljer verktyg, F eller vänster musknapp använder det.';
       tch = 'Vänster tumme nere till vänster går, dra med fingret över bilden för att se dig om. SPRING och HOPPA sitter nere till höger. Tryck på rutan mitt i bild (till exempel ”Sätt dig i pilotstolen”) för att använda det du står vid. Verktygsremsan väljer verktyg, och knappen ANVÄND använder det.';
       box.appendChild(ctlLine(touch ? 'Pekskärm' : 'Dator', touch ? tch : key, false));
       box.appendChild(ctlLine(touch ? 'Med tangentbord' : 'På pekskärm', touch ? key : tch, true));
@@ -1103,7 +1103,7 @@
       box.appendChild(ctlLine('Tillbaka', 'gå till pilotstolen i cockpit och sätt dig, så flyger du igen. Ute på en yta: gå uppför rampen till skeppet.', false));
     } else {
       box.appendChild(el('h4', { text: 'I pilotstolen – så styr du' }));
-      key = 'W flyger, dra med musen eller använd piltangenterna för att vrida skeppet. Shift ger boost, mellanslag bromsar. Klicka på en stjärna eller markör för att markera den. E eller rutan mitt i bild: ”Res dig ur stolen”, ”Landa på …”.';
+      key = 'W flyger, rör musen för att vrida skeppet (Esc släpper musen). Shift ger boost, mellanslag bromsar. Klicka på en stjärna eller markör för att markera den. E eller rutan mitt i bild: ”Res dig ur stolen”, ”Landa på …”.';
       tch = 'Vänster tumme nere till vänster flyger, dra med fingret i rymden för att vrida skeppet. BOOST och BROMS sitter nere till höger. Tryck på en stjärna eller markör för att markera den. Rutan mitt i bild: ”Res dig ur stolen”, ”Landa på …”.';
       box.appendChild(ctlLine(touch ? 'Pekskärm' : 'Dator', touch ? tch : key, false));
       box.appendChild(ctlLine(touch ? 'Med tangentbord' : 'På pekskärm', touch ? key : tch, true));

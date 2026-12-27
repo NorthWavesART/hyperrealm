@@ -584,6 +584,8 @@
   // VR-styrning (js/xr.js skriver hit varje bildruta; allt är noll utanför VR). yaw/pitch = radianer denna bildruta.
   var xin = HR._xin = { fwd: 0, strafe: 0, lift: 0, yaw: 0, pitch: 0, boost: false, brake: false, mx: 0, mz: 0, up: 0, run: false, jump: false };
   var hooks = HR._hooks = { pre: null, post: null, render: null };
+  var mouseAimT = 0;   // när musen senast vred blicken (mouselook.js): autopiloten drar då inte tillbaka den
+  HR.addLook = function (x, y) { look.x += x; look.y += y; mouseAimT = performance.now(); };
   function initControls() {
     var T = HR.ui.touch;
     T.appendChild(el('div', { class: 'joyhint', html: 'FLYG' }));
@@ -632,7 +634,7 @@
       if (joy.id === e.pointerId) { joy.id = null; joy.x = joy.y = 0; if (joy.el) joy.el.classList.add('hide'); }
       if (lookPtr && lookPtr.id === e.pointerId) { lookPtr = null; mouseDown = false; }
       if (tapStart && tapStart.id === e.pointerId) {
-        if (!tapStart.moved && performance.now() - tapStart.t < 450 && e.type === 'pointerup') tap(e.clientX, e.clientY);
+        if (!tapStart.moved && performance.now() - tapStart.t < 450 && e.type === 'pointerup') { var lk = document.pointerLockElement === canvas; tap(lk ? HR.view.w / 2 : e.clientX, lk ? HR.view.h / 2 : e.clientY); }
         tapStart = null;
       }
     }
@@ -696,7 +698,7 @@
         if (d < stop) { HR.bus.emit('arrive', { entity: autopilot }); HR.flyTo(null); }
         else {
           mtx.lookAt(P.position, autopilot.position, UP); tmpQ.setFromRotationMatrix(mtx);
-          if (!mouseDown && !lookPtr) P.quaternion.slerp(tmpQ, 1 - Math.exp(-2.4 * dt));
+          if (!mouseDown && !lookPtr && performance.now() - mouseAimT > 900) P.quaternion.slerp(tmpQ, 1 - Math.exp(-2.4 * dt));
           var sp = Math.min(P.cruise * P.speedMul * P.boostMul * 1.6, Math.max(40, (d - stop) * 0.9));
           want.copy(tmpV).multiplyScalar(sp / d); P.boosting = sp > P.cruise * 1.2;
         }
@@ -1017,7 +1019,7 @@
     var how = $('howto');
     var rows = HR.isTouch
       ? [['Vänster tumme', 'flyg framåt, bakåt och i sidled'], ['Dra i rymden', 'vrid skeppet'], ['Tryck på ett objekt', 'markera det och flyg dit'], ['Knapparna uppe', 'mottagare, tidsresa, hyperrealm, loggbok']]
-      : [['W A S D', 'flyg · R/F upp och ner · Q/Z rolla · E/G/V knapparna'], ['Dra med musen', 'vrid skeppet (eller piltangenter)'], ['Shift · Mellanslag', 'boost · broms'], ['Klicka på ett objekt', 'markera det och flyg dit'], ['Knapparna uppe', 'mottagare, tidsresa, hyperrealm, loggbok']];
+      : [['W A S D', 'flyg · R/F upp och ner · Q/Z rolla · E/G/V knapparna'], ['Rör musen', 'titta och sikta (klicka först, Esc släpper musen)'], ['Shift · Mellanslag', 'boost · broms'], ['Klicka på ett objekt', 'markera det och flyg dit'], ['Knapparna uppe', 'mottagare, tidsresa, hyperrealm, loggbok']];
     rows.forEach(function (r) { how.appendChild(el('b', { text: r[0] })); how.appendChild(el('span', { text: r[1] })); });
     HR.startGame = function () {
       if (HR.state.started) return false; HR.state.started = true; $('start').classList.add('hide');
