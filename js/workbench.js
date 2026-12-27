@@ -58,9 +58,40 @@
     modal = HR.ui.modal({ title: 'Verktygsbänken', wide: true, build: function () {}, onClose: function () { modal = null; } });
     render(); return true;
   }
+  // ---- väggen ovanför bänken: skylt och spelarens egna verktyg
+  var rack = null, rackKey = '', rackT = 0, sign = null;
+  var SPOTS = { gruvlaser: [1.95, -7.7], skanner: [1.95, -6.65], fabrikatorn: [1.45, -7.15], plasmaklinga: [1.45, -6.4] };
+  function makeSign() {
+    var T = HR.THREE, c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    var g = c.getContext('2d'); g.fillStyle = '#0a1220'; g.fillRect(0, 0, 512, 96); g.strokeStyle = '#6fe6ff'; g.lineWidth = 5; g.strokeRect(5, 5, 502, 86);
+    g.fillStyle = '#bdf4ff'; g.font = '700 46px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('VERKTYGSBÄNK', 256, 50);
+    var m = new T.Mesh(new T.PlaneGeometry(1.5, 0.28), new T.MeshBasicMaterial({ map: new T.CanvasTexture(c), toneMapped: false }));
+    m.position.set(5.82, 2.4, -7.2); m.rotation.y = -Math.PI / 2; return m;
+  }
+  function updateRack(dt) {
+    rackT -= dt; if (rackT > 0) return; rackT = 0.7;
+    var p = HR.places && HR.places.get('ship'); if (!p || !p.group || !HR.tools || !HR.tools.displayModel) return;
+    var T = HR.THREE, have = Object.keys(SPOTS).filter(function (id) { return HR.inv && HR.inv.hasItem(id); });
+    var key = have.map(function (id) { return id + HR.tools.level(id); }).join(',');
+    if (rack && rack.parent === p.group && key === rackKey) return;
+    if (rack && rack.parent) rack.parent.remove(rack);
+    rack = new T.Group(); rack.name = 'ship:toolrack'; rackKey = key;
+    if (!sign) sign = makeSign(); rack.add(sign);
+    var pipOn = new T.MeshBasicMaterial({ color: 0x6fe6ff }), pipOff = new T.MeshBasicMaterial({ color: 0x26303f }), pip = new T.BoxGeometry(0.012, 0.025, 0.07);
+    have.forEach(function (id) {
+      var m = HR.tools.displayModel(id); if (!m) return;
+      var box = new T.Box3().setFromObject(m), size = box.getSize(new T.Vector3()), mid = box.getCenter(new T.Vector3());
+      var k = 0.55 / Math.max(size.x, size.y, size.z, 0.01), holder = new T.Group();
+      m.position.copy(mid).multiplyScalar(-1); holder.add(m); holder.scale.setScalar(k);
+      holder.position.set(5.74, SPOTS[id][0], SPOTS[id][1]); rack.add(holder);
+      for (var i = 0; i < 3; i++) { var d = new T.Mesh(pip, i < HR.tools.level(id) ? pipOn : pipOff); d.position.set(5.84, SPOTS[id][0] - 0.21, SPOTS[id][1] - 0.09 + i * 0.09); rack.add(d); }
+    });
+    p.group.add(rack);
+  }
   HR.workbench = { open: open, isOpen: function () { return !!modal; } };
   HR.register({ id: 'workbench', init: function () {
     var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     HR.bus.on('build:made', function () { if (modal) render(); });
-  } });
+    HR.bus.on('tool:upgrade', function () { rackT = 0; });
+  }, update: function (dt) { if (HR.state.mode === 'walk') updateRack(dt); } });
 })();

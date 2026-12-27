@@ -1028,7 +1028,11 @@
 
   // ============================== API ==============================
   HR.tools = {
-    level: lvl, upgradeInfo: upInfo, upgrade: upgrade, icon: icon, names: nameOf, order: ORDER,
+    level: lvl, upgradeInfo: upInfo,
+    displayModel: function (id) {   // kopia av verktygets 3D-modell, t.ex. för att hänga på väggen
+      var m = model(id); if (!m) return null; var g = m.group.clone(true); g.visible = true; g.position.set(0, 0, 0); g.rotation.set(0, 0, 0);
+      g.traverse(function (o) { o.layers.set(0); o.renderOrder = 0; o.frustumCulled = true; }); return g;
+    }, upgrade: upgrade, icon: icon, names: nameOf, order: ORDER,
     list: function () { return ORDER.map(function (id, i) { return { id: id, name: nameOf(id), key: i + 1, hand: DEF[id].hand, owned: has(id), equipped: id === 'jetpack' ? jetOn && has(id) : id === 'oversattare' ? has(id) : cur === id }; }); },
     equip: function (id) { try { return equip(id); } catch (err) { HR.fail('tools.equip', err); return false; } },
     use: function (down) { try { use(down); } catch (err) { HR.fail('tools.use', err); } },
@@ -1076,7 +1080,7 @@
           introDone = true; var sv = HR.save.get('tools.cur', undefined);
           if (cur === null && pending === undefined) { var first = sv && owned[sv] && DEF[sv].hand ? sv : (sv === null ? null : (owned.gruvlaser ? 'gruvlaser' : null)); if (first) { pending = first; markStrip(); } }
           if (ownKey.indexOf('1') >= 0) HR.say(HR.isTouch ? 'Du bär dina verktyg med dig. Välj i raden till höger och tryck ANVÄND. Gruvlasern bränner loss malm där du siktar.'
-            : 'Du bär dina verktyg med dig. Välj med 1–6 eller mushjulet. Använd med F eller ett klick; håll in för gruvlasern.', { key: 'tools:intro', tone: 'info' });
+            : 'Du bär dina verktyg med dig. Välj med 1–6 eller mushjulet. Använd med F eller ett klick; håll in för gruvlasern. Uppgradera dem vid bänken i verkstaden.', { key: 'tools:intro', tone: 'info' });
         }
       }
     }
